@@ -7,6 +7,9 @@ import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.repository.AgenceRepository;
 import tn.esprit.autoloc.repository.EmployeRepository;
+import tn.esprit.autoloc.web.dto.EmployeRequestDTO;
+import tn.esprit.autoloc.web.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.web.mapper.EmployeMapper;
 
 import java.util.List;
 
@@ -14,8 +17,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EmployeService implements ICrudService<Employe, Long> {
 
+    private static final String EMPLOYE = "Employé";
+    private static final String AGENCE = "Agence";
+
     private final EmployeRepository employeRepository;
     private final AgenceRepository agenceRepository;
+    private final EmployeMapper employeMapper;
 
     @Override
     public List<Employe> retrieveAll() {
@@ -25,7 +32,7 @@ public class EmployeService implements ICrudService<Employe, Long> {
     @Override
     public Employe retrieve(Long id) {
         return employeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Employé introuvable : " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(EMPLOYE, id));
     }
 
     @Override
@@ -44,6 +51,19 @@ public class EmployeService implements ICrudService<Employe, Long> {
     }
 
     @Transactional
+    public Employe creer(EmployeRequestDTO dto) {
+        Agence agence = chargerAgence(dto.agenceId());
+        return employeRepository.save(employeMapper.toEntity(dto, agence));
+    }
+
+    @Transactional
+    public Employe mettreAJour(Long id, EmployeRequestDTO dto) {
+        Employe employe = retrieve(id);
+        employeMapper.updateEntity(employe, dto, chargerAgence(dto.agenceId()));
+        return employeRepository.save(employe);
+    }
+
+    @Transactional
     public Employe desaffecterEmploye(Long idEmploye) {
         Employe employe = retrieve(idEmploye);
         if (employe.getAgence() == null) {
@@ -56,13 +76,20 @@ public class EmployeService implements ICrudService<Employe, Long> {
     @Transactional
     public Employe affecterEmploye(Long idEmploye, Long idAgence) {
         Employe employe = retrieve(idEmploye);
-        Agence agence = agenceRepository.findById(idAgence)
-                .orElseThrow(() -> new RuntimeException("Agence introuvable : " + idAgence));
+        Agence agence = chargerAgence(idAgence);
         if (employe.getAgence() != null) {
             throw new IllegalStateException("L'employé " + idEmploye
                     + " appartient déjà à une agence : désaffectez-le d'abord");
         }
         employe.setAgence(agence);
         return employeRepository.save(employe);
+    }
+
+    private Agence chargerAgence(Long idAgence) {
+        if (idAgence == null) {
+            return null;
+        }
+        return agenceRepository.findById(idAgence)
+                .orElseThrow(() -> new ResourceNotFoundException(AGENCE, idAgence));
     }
 }
