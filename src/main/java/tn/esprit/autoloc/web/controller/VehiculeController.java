@@ -2,9 +2,13 @@ package tn.esprit.autoloc.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.domain.CategorieVehicule;
+import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.service.VehiculeService;
 
@@ -18,6 +22,16 @@ import java.util.List;
 public class VehiculeController {
 
     private final VehiculeService vehiculeService;
+
+    public record VehiculeRequestDTO(
+            @NotBlank(message = "L'immatriculation est obligatoire") String immatriculation,
+            @NotBlank(message = "La marque est obligatoire") String marque,
+            @NotBlank(message = "Le modèle est obligatoire") String modele,
+            @NotNull(message = "La catégorie est obligatoire") CategorieVehicule categorie,
+            @NotNull(message = "Le tarif journalier est obligatoire") BigDecimal tarifJournalier,
+            @NotNull(message = "Le statut est obligatoire") StatutVehicule statut,
+            Long agenceId) {
+    }
 
     @Operation(summary = "Lister les véhicules", description = "Retourne tous les véhicules")
     @GetMapping
@@ -33,14 +47,22 @@ public class VehiculeController {
 
     @Operation(summary = "Ajouter un véhicule")
     @PostMapping
-    public Vehicule create(@RequestBody Vehicule v) {
-        return vehiculeService.add(v);
+    public Vehicule create(@Valid @RequestBody VehiculeRequestDTO dto) {
+        Vehicule v = vehiculeService.add(appliquer(new Vehicule(), dto));
+        if (dto.agenceId() != null) {
+            return vehiculeService.affecterVehicule(v.getIdVehicule(), dto.agenceId());
+        }
+        return v;
     }
 
     @Operation(summary = "Modifier un véhicule")
-    @PutMapping
-    public Vehicule update(@RequestBody Vehicule v) {
-        return vehiculeService.modify(v);
+    @PutMapping("/{id}")
+    public Vehicule update(@PathVariable Long id, @Valid @RequestBody VehiculeRequestDTO dto) {
+        Vehicule v = vehiculeService.modify(appliquer(vehiculeService.retrieve(id), dto));
+        if (dto.agenceId() != null) {
+            return vehiculeService.affecterVehicule(id, dto.agenceId());
+        }
+        return v;
     }
 
     @Operation(summary = "Supprimer un véhicule")
@@ -148,5 +170,15 @@ public class VehiculeController {
     @GetMapping("/recherche/tarif-decroissant")
     public List<Vehicule> tousTriesParTarifDecroissant() {
         return vehiculeService.tousTriesParTarifDecroissant();
+    }
+
+    private Vehicule appliquer(Vehicule v, VehiculeRequestDTO dto) {
+        v.setImmatriculation(dto.immatriculation());
+        v.setMarque(dto.marque());
+        v.setModele(dto.modele());
+        v.setCategorie(dto.categorie());
+        v.setTarifJournalier(dto.tarifJournalier());
+        v.setStatut(dto.statut());
+        return v;
     }
 }
