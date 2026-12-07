@@ -8,6 +8,7 @@ import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.service.AgenceService;
 
 import java.util.List;
+
 @Tag(name = "Agences", description = "Gestion des agences")
 @RestController
 @RequestMapping("/agences")
@@ -15,24 +16,48 @@ import java.util.List;
 public class AgenceController {
 
     private final AgenceService agenceService;
-    @Operation(summary = "Lister les agences ", description = "Retourne tous les agences")
 
+    @Operation(summary = "Lister les agences", description = "Retourne toutes les agences")
     @GetMapping
-    public List<Agence> getAll() { return agenceService.retrieveAll(); }
-    @Operation(summary = "Retourner agence ", description = "retourne agence")
+    public List<Agence> getAll() {
+        return agenceService.retrieveAll();
+    }
 
+    @Operation(summary = "Retourner une agence", description = "Retourne une agence par id")
     @GetMapping("/{id}")
-    public Agence getOne(@PathVariable Long id) { return agenceService.retrieve(id); }
-    @Operation(summary = "AJouter agence ", description = "ajoute agence")
+    public Agence getOne(@PathVariable Long id) {
+        return agenceService.retrieve(id);
+    }
 
+    @Operation(summary = "Ajouter une agence")
     @PostMapping
-    public Agence create(@RequestBody Agence a) { return agenceService.add(a); }
-    @Operation(summary = "Modifier agence ", description = "modifie agence")
+    public Agence create(@RequestBody Agence a) {
+        return agenceService.add(a);
+    }
 
+    @Operation(summary = "Modifier une agence")
     @PutMapping
-    public Agence update(@RequestBody Agence a) { return agenceService.modify(a); }
-    @Operation(summary = "Supprimer agence ", description = "supprime agence")
+    public Agence update(@RequestBody Agence a) {
+        return agenceService.modify(a);
+    }
 
+    @Operation(summary = "Supprimer une agence")
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) { agenceService.remove(id); }
+    public void delete(@PathVariable Long id) {
+        agenceService.remove(id);
+    }
+
+    // ---------- Atelier Keywords ----------
+
+    @Operation(summary = "Agences d'une ville")
+    @GetMapping("/recherche/ville")
+    public List<Agence> parVille(@RequestParam String ville) {
+        return agenceService.rechercherParVille(ville);
+    }
+
+    @Operation(summary = "Agences dont le nom se termine par un texte")
+    @GetMapping("/recherche/nom-se-termine")
+    public List<Agence> nomSeTermine(@RequestParam String texte) {
+        return agenceService.rechercherNomSeTerminePar(texte);
+    }
 }

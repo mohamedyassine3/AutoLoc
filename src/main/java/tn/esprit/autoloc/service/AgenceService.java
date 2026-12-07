@@ -38,4 +38,14 @@ public class AgenceService implements ICrudService<Agence, Long> {
     public void remove(Long id) {
         agenceRepository.deleteById(id);
     }
+
+    // ---------- Atelier Keywords ----------
+
+    public List<Agence> rechercherParVille(String ville) {
+        return agenceRepository.findByVille(ville);
+    }
+
+    public List<Agence> rechercherNomSeTerminePar(String suffixe) {
+        return agenceRepository.findByNomEndingWithIgnoreCase(suffixe);
+    }
 }
